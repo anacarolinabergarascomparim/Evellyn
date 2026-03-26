@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendario Editorial</title>
+</head>
+<body>
+  
+</body>
+</html>
+<style>
+  .wrap { padding: 1rem 0; font-family: var(--font-sans); }
+  .profile-tabs { display: flex; gap: 0; margin-bottom: 1.5rem; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); overflow: hidden; }
+  .ptab { flex: 1; padding: 10px; font-size: 14px; font-weight: 500; cursor: pointer; background: transparent; color: var(--color-text-secondary); border: none; transition: all .15s; text-align: center; }
+  .ptab.active { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .ptab:first-child { border-right: 0.5px solid var(--color-border-secondary); }
+  .profile-desc { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.25rem; padding: 12px 14px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); line-height: 1.6; }
+  .profile-desc b { color: var(--color-text-primary); font-weight: 500; }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .ftab { padding: 5px 12px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); font-size: 12px; cursor: pointer; background: transparent; color: var(--color-text-secondary); transition: all .15s; }
+  .ftab.active { background: var(--color-text-primary); color: var(--color-background-primary); border-color: var(--color-text-primary); }
+  .week-label { font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: .06em; margin: 1.25rem 0 .5rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .card { border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); padding: 13px 15px; cursor: pointer; transition: border-color .15s; }
+  .card:hover { border-color: var(--color-border-secondary); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+  .b-reels    { background:#EEEDFE; color:#3C3489; }
+  .b-carousel { background:#E1F5EE; color:#085041; }
+  .b-static   { background:#FAEEDA; color:#633806; }
+  .b-podcast  { background:#FAECE7; color:#712B13; }
+  .b-repub    { background:#E6F1FB; color:#185FA5; }
+  .pillar-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .card-day   { font-size:11px; color:var(--color-text-tertiary); }
+  .card-title { font-size:13px; font-weight:500; color:var(--color-text-primary); margin-bottom:5px; line-height:1.4; }
+  .card-desc  { font-size:12px; color:var(--color-text-secondary); line-height:1.45; }
+  .card-meta  { display:flex; align-items:center; gap:6px; margin-top:8px; padding-top:8px; border-top:0.5px solid var(--color-border-tertiary); font-size:11px; color:var(--color-text-tertiary); }
+  .expand { display:none; margin-top:10px; background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:11px 13px; font-size:12px; color:var(--color-text-secondary); line-height:1.6; }
+  .expand.open { display:block; }
+  .expand b { color:var(--color-text-primary); font-weight:500; }
+  .legend-row { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:1rem; }
+  .leg { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--color-text-secondary); }
+  .leg-sq { width:10px; height:10px; border-radius:2px; }
+</style>
+
+<div class="wrap">
+  <div class="profile-tabs">
+    <button class="ptab active" onclick="switchProfile('usa',this)">🇺🇸 Ironclad USA</button>
+    <button class="ptab" onclick="switchProfile('br',this)">🇧🇷 Ironclad BR</button>
+  </div>
+  <div id="profile-desc"></div>
+
+  <div class="legend-row">
+    <div class="leg"><div class="leg-sq" style="background:#534AB7"></div>Reels</div>
+    <div class="leg"><div class="leg-sq" style="background:#1D9E75"></div>Carousel</div>
+    <div class="leg"><div class="leg-sq" style="background:#BA7517"></div>Static post</div>
+    <div class="leg"><div class="leg-sq" style="background:#D85A30"></div>AI Podcast</div>
+    <div class="leg"><div class="leg-sq" style="background:#185FA5"></div>Republish</div>
+  </div>
+
+  <div class="filter-row" id="filters"></div>
+  <div id="cal"></div>
+</div>
+
+<script>
+const profiles = {
+  usa: {
+    desc: '<b>Ironclad USA</b> — English content. Tone: <b>educational + lifestyle</b>. Audience: American consumers (20–60), migrants from NY/LA, people dreaming of land ownership in FL, AR and beyond. Goal: become a <b>trusted media channel</b> on land & real estate — not just a sales page.',
+    pillars: {
+      news:      { label:'News & Trends',   color:'#534AB7' },
+      edu:       { label:'Education',        color:'#1D9E75' },
+      lifestyle: { label:'Lifestyle',        color:'#BA7517' },
+      sell:      { label:'Sales',            color:'#D85A30' },
+      hype:      { label:'Hype / Politics',  color:'#888780' },
+    },
+    posts: [
+      {d:1,  f:'podcast',  p:'news',      t:'Why Are So Many New Yorkers Moving to Florida?', desc:'AI narration covering migration trends, cost of living gap, tax benefits. Hook the NY/LA audience from day one.', cta:'Are you thinking about making the move? Tell us below.', note:'Boost this post to NY and LA audiences.'},
+      {d:2,  f:'reels',    p:'lifestyle', t:'What $30k Gets You in Crystal River, FL', desc:'Presenter on location showing lot size, surroundings, manatee springs nearby. Contrast with $30k in any major city.', cta:'Link in bio to see available lots.', note:'Film on the actual Crystal River lot ($29,990).'},
+      {d:3,  f:'carousel', p:'edu',       t:'Zoning 101: What Can You Actually Build on Raw Land?', desc:'Slide by slide: residential, agricultural, commercial, mixed-use. Real Florida county examples.', cta:'Save this before buying any land.', note:'Repurpose from blog article on ironcladgroup.org.'},
+      {d:4,  f:'static',   p:'hype',      t:'The Villages: The Florida Community That Bans Children', desc:'Bold headline, curiosity-driven. Rules of the 55+ community — shocks and informs.', cta:'Would you live somewhere like this? Drop a comment.', note:'High virality potential — counterintuitive rule.'},
+      {d:5,  f:'reels',    p:'sell',      t:'Indian Lake Estates — 0.5 Acres for $27k', desc:'Presenter on site: lake proximity, lot boundaries, what fits. Real land, real price.', cta:'DM us or click the link in bio.', note:'Two lots available — can do a side-by-side video.'},
+      {d:6,  f:'carousel', p:'edu',       t:'5 Questions Every Land Buyer Must Ask Before Closing', desc:'Zoning, water access, HOA restrictions, projected appreciation, financing options.', cta:'Save this checklist — use it before signing anything.', note:'Expected high save rate.'},
+      {d:7,  f:'reels',    p:'lifestyle', t:'Morning in Ocala: Horses, Nature and No Traffic', desc:'Lifestyle reel showing daily life in Ocala — coffee, open roads, horses, quiet neighborhoods.', cta:'Could you see yourself here?', note:'Organic lifestyle content — no hard sell.'},
+      {d:8,  f:'podcast',  p:'news',      t:'Arkansas Is the Quiet Land Market Nobody Is Talking About', desc:'AI narration: Hot Springs Village, low prices, rapid appreciation, out-of-state buyer wave.', cta:'Have you ever considered Arkansas?', note:'Introduce AR market to FL-focused audience.'},
+      {d:9,  f:'repub',    p:'news',      t:'[Republish] Citrus County Official Tourism Video', desc:'County video with Ironclad watermark overlay. Let the government sell the dream.', cta:'This is where we have land available right now.', note:'Overlay subtle branding — frame or lower-third.'},
+      {d:10, f:'carousel', p:'edu',       t:'How to Finance Land in the US as a Foreign Buyer', desc:'Step by step: ITIN vs SSN, down payment, 280+ financial partners. Clear and reassuring.', cta:'Talk to our team — link in bio.', note:'Key differentiator: 280 partner institutions.'},
+      {d:11, f:'reels',    p:'hype',      t:'[2026 Elections] What the FL Governor Race Means for Real Estate', desc:'Big editorial headline. Connect politics to land policy — no partisan angle, pure analysis.', cta:'Who do you think benefits land buyers most?', note:'Governor race FL 2026 — peak engagement window.'},
+      {d:12, f:'static',   p:'lifestyle', t:'What Type of Land Owner Are You?', desc:'4 types: Weekend Escape, Off-Grid Dreamer, Future Builder, Passive Investor. Visual personality quiz post.', cta:'Which one are you? Comment below.', note:'High engagement — identity-based content.'},
+      {d:13, f:'reels',    p:'sell',      t:'Hernando, FL — $24,990 and 1 Hour from Tampa', desc:'Presenter on lot: street access, neighborhood walk, what can be built. Proximity angle.', cta:'Schedule a virtual tour — link in bio.', note:'Price-access combo is strong for first-time buyers.'},
+      {d:14, f:'carousel', p:'edu',       t:'What Happens to Raw Land If You Never Build On It?', desc:'Passive appreciation, property taxes, resale potential, legal considerations after 5–10 years.', cta:'Would you buy land just to hold it?', note:'Bridges lifestyle and investor mindsets.'},
+      {d:15, f:'podcast',  p:'news',      t:'Interlachen, FL: The Hidden Lake Town Nobody Knows', desc:'AI narration on lakes, fishing, low cost of living, quiet community. Tie in available $25k lot.', cta:'Have you heard of Interlachen before?', note:'Lot available — narrative-to-sale pipeline.'},
+      {d:16, f:'reels',    p:'lifestyle', t:'What $35k Looks Like in Ocala vs. What It Looks Like in Miami', desc:'Side-by-side visual comparison — lot size, neighborhood, proximity to nature.', cta:'Which one would you choose?', note:'Boostable for Miami and South FL audiences.'},
+      {d:17, f:'carousel', p:'edu',       t:'Off-Grid Living in Florida: What Is Actually Legal', desc:'Well water, solar, composting toilets, alternative structures — county by county breakdown.', cta:'Save this if off-grid living is your dream.', note:'Ties to "Off the Grid" portfolio segment.'},
+      {d:18, f:'repub',    p:'news',      t:'[Republish] Ocala County Growth & Infrastructure Report', desc:'Official county video with Ironclad branding overlay. Associate county growth with company presence.', cta:'Ocala is growing — and our lots are right in the middle of it.', note:'Marion County official content.'},
+      {d:19, f:'static',   p:'sell',      t:'This Week\'s Available Lots — Prices & Locations', desc:'Clean grid: photo, city, price, acreage for each active listing. Updated weekly.', cta:'Swipe and tell us which one caught your eye.', note:'Update every week with live inventory.'},
+      {d:20, f:'reels',    p:'hype',      t:'Leaving California: Real Reasons People Are Buying Land in FL', desc:'Trend video: taxes, crime, cost, lifestyle shift. Data-backed but conversational.', cta:'Still paying rent in CA? Comment below.', note:'Boost to Los Angeles and San Francisco.'},
+      {d:21, f:'carousel', p:'edu',       t:'How to Apply for a Residential Address on Raw Land in Florida', desc:'Step by step: county form, requirements, timeline, who to contact.', cta:'Already own land? We can help you through the process.', note:'Based on ironcladgroup.org blog post.'},
+      {d:22, f:'podcast',  p:'news',      t:'Hot Springs Village, AR: America\'s Largest Gated Community', desc:'AI narration: 26 lakes, 11 golf courses, 14k residents, home prices, land opportunities.', cta:'Would you retire here?', note:'Drives traffic to the dedicated HSV page on the site.'},
+      {d:23, f:'reels',    p:'sell',      t:'Ocklawaha, FL — $34,995 with Lake Access', desc:'Presenter on lot: water proximity, nature trails, build potential. Nature sells itself here.', cta:'This lot won\'t last. Link in bio.', note:'Nature-forward angle — strong lifestyle tie-in.'},
+      {d:24, f:'carousel', p:'edu',       t:'Real Cost of Building a Home on Raw Land in Florida (2026)', desc:'Honest breakdown: permits, materials, labor, utilities, timeline. With and without financing.', cta:'Run your own numbers — talk to our team.', note:'Very high perceived value content.'},
+      {d:25, f:'static',   p:'hype',      t:'"I Left New York, Bought Land in Florida, and Never Looked Back"', desc:'Testimonial-style post with photo and quote. Real or editorial-style social proof targeted at NY.', cta:'Your story could start today. Link in bio.', note:'Boost to New York audience specifically.'},
+      {d:26, f:'reels',    p:'lifestyle', t:'Weekend at the Land: What a Saturday in Crystal River Looks Like', desc:'Lifestyle vlog-style reel: kayaking, manatees, local food, sunset. Emotional connection to the region.', cta:'Tag someone who needs to see this place.', note:'High shareability — pure lifestyle, no hard sell.'},
+      {d:27, f:'repub',    p:'news',      t:'[Republish] Indian Lake Estates — Life on the Lake', desc:'Official community or county video with Ironclad watermark. Two lots available here.', cta:'Imagine waking up to this view every morning.', note:'Third republish — maintains cadence without production cost.'},
+      {d:28, f:'carousel', p:'edu',       t:'4 Common Mistakes First-Time Land Buyers Make', desc:'Skipping zoning check, ignoring road access, underestimating taxes, not using a broker.', cta:'Which mistake surprised you most? Comment below.', note:'Repurposed from blog. High share potential.'},
+      {d:29, f:'reels',    p:'sell',      t:'Ocala Urban Lot — $35k Walking Distance to Everything', desc:'Presenter showing paved street, nearby commerce, city infrastructure. Urban vs rural contrast.', cta:'Urban. Affordable. Available now. Link in bio.', note:'Shows portfolio breadth — not just rural lots.'},
+      {d:30, f:'carousel', p:'edu',       t:'The Ultimate Land Buying Checklist (Save This)', desc:'10 steps from research to closing. Ends with CTA to contact Ironclad team.', cta:'Send this to someone who\'s thinking about buying land.', note:'Close the month with conversion-soft but high-value content.'},
+    ]
+  },
+  br: {
+    desc: '<b>Ironclad BR</b> — Conteúdo em português. Tom: <b>educativo + oportunidade de investimento</b>. Público: investidores brasileiros + consumidores finais interessados em comprar terrenos nos EUA. Objetivo: ser o canal de referência para quem quer <b>investir ou morar nos Estados Unidos</b> com segurança.',
+    pillars: {
+      invest:  { label:'Investimento',     color:'#534AB7' },
+      edu:     { label:'Educativo',         color:'#1D9E75' },
+      vida:    { label:'Estilo de Vida',    color:'#BA7517' },
+      venda:   { label:'Conversão',         color:'#D85A30' },
+      hype:    { label:'Hype / Tendência',  color:'#888780' },
+    },
+    posts: [
+      {d:1,  f:'podcast',  p:'hype',   t:'Por que brasileiros estão comprando terreno nos EUA em 2026?', desc:'Narração AI: dólar como proteção, facilidade de financiamento, custo de vida na Flórida vs Brasil.', cta:'Você já pensou em comprar um terreno nos EUA?', note:'Post de abertura — alto potencial de alcance orgânico.'},
+      {d:2,  f:'reels',    p:'vida',   t:'Como é morar em Crystal River, FL — natureza, calma e custo real', desc:'Apresentadora no local: ruas, natureza, referências de preço. Conecta emoção com oportunidade.', cta:'Sonha com isso? Comenta aqui embaixo.', note:'Lote real disponível por $29.990.'},
+      {d:3,  f:'carousel', p:'edu',    t:'Zoneamento nos EUA: o que você pode construir em cada tipo de terreno', desc:'Explicação visual: residencial, agrícola, comercial, off-grid. Exemplos reais da Flórida.', cta:'Salva esse carrosel antes de fechar qualquer negócio.', note:'Reaproveitamento do artigo do blog.'},
+      {d:4,  f:'static',   p:'invest', t:'Quanto vale R$150 mil investido em terreno na Flórida hoje?', desc:'Simulação visual: conversão, valorização projetada, custo de manutenção vs retorno esperado.', cta:'Quer receber uma simulação personalizada? Chama a gente.', note:'Conexão direta com público investidor brasileiro.'},
+      {d:5,  f:'reels',    p:'venda',  t:'Terreno em Indian Lake Estates — 0,5 acres por $27 mil', desc:'Apresentadora no local: margem do lago, tamanho, o que é possível construir.', cta:'Link na bio para falar com nossa equipe.', note:'Dois lotes disponíveis — pode fazer comparativo.'},
+      {d:6,  f:'carousel', p:'edu',    t:'5 perguntas que todo comprador brasileiro deve fazer antes de comprar nos EUA', desc:'Zoneamento, acesso à água, HOA, documentação necessária, como funciona o financiamento.', cta:'Salva esse carrosel — use antes de assinar qualquer coisa.', note:'Alta taxa de salvamento esperada.'},
+      {d:7,  f:'reels',    p:'hype',   t:'The Villages: a cidade na Flórida que proíbe crianças', desc:'Curiosidade chocante sobre a comunidade 55+ — regras, estilo de vida, por que as pessoas escolhem isso.', cta:'Você moraria em um lugar assim?', note:'Alto potencial de viralização no Brasil.'},
+      {d:8,  f:'podcast',  p:'invest', t:'Hot Springs Village no Arkansas: o que poucos brasileiros sabem', desc:'Narração AI: maior comunidade fechada dos EUA, 26 lagos, 11 campos de golfe, valorização constante.', cta:'Você conhecia o Arkansas?', note:'Direciona para a página HSV do site.'},
+      {d:9,  f:'carousel', p:'edu',    t:'Como comprar terreno nos EUA sem ter green card nem cidadania', desc:'ITIN, financiamento para estrangeiros, documentação, processo passo a passo.', cta:'Manda mensagem para nossa equipe!', note:'Diferencial enorme — 280 parceiros financeiros.'},
+      {d:10, f:'reels',    p:'vida',   t:'Manhã em Ocala: cavalos, natureza e zero engarrafamento', desc:'Reel lifestyle mostrando o cotidiano em Ocala — café, ruas abertas, cavalos, bairros tranquilos.', cta:'Você consegue se imaginar aqui?', note:'Conteúdo orgânico sem venda direta.'},
+      {d:11, f:'static',   p:'hype',   t:'Dólar em alta: por que isso favorece quem está de olho em terreno nos EUA', desc:'Post editorial com dados do câmbio + análise de como o momento favorece a compra antecipada.', cta:'Comenta: você esperaria o dólar cair ou compraria agora?', note:'Aproveita o contexto econômico atual.'},
+      {d:12, f:'carousel', p:'invest', t:'Terreno nos EUA como reserva de valor: faz sentido para brasileiro?', desc:'Comparação: renda fixa BR vs valorização de terreno na FL. Risco, liquidez, proteção cambial.', cta:'Você prefere investir em quê? Comenta!', note:'Conteúdo de alta autoridade para investidores.'},
+      {d:13, f:'reels',    p:'venda',  t:'Hernando, FL — $24.990 e a 1h de Tampa', desc:'Apresentadora no terreno: acesso pela rua, vizinhança, potencial de construção.', cta:'Agenda uma visita virtual — link na bio.', note:'Preço acessível — entrada para novos compradores.'},
+      {d:14, f:'carousel', p:'edu',    t:'O que acontece com seu terreno nos EUA se você nunca construir nada?', desc:'Valorização passiva, property tax, potencial de revenda, implicações legais ao longo do tempo.', cta:'Você compraria só para valorizar? Comenta!', note:'Conecta perfil investidor e consumidor final.'},
+      {d:15, f:'podcast',  p:'vida',   t:'Interlachen, FL: a cidade de lagos que ninguém conhece', desc:'Narração AI: pesca, vida tranquila, baixo custo, comunidade. Conecta com lote disponível por $25k.', cta:'Você conhecia Interlachen?', note:'Pipeline narrativa → venda do lote.'},
+      {d:16, f:'reels',    p:'hype',   t:'Saindo de SP para a Flórida: o que brasileiros falam depois de 1 ano', desc:'Depoimento ou tendência — custo de vida real, adaptação, o que vale a pena.', cta:'Você pensa em morar fora? Comenta o que te segura.', note:'Alto engajamento para público aspiracional.'},
+      {d:17, f:'carousel', p:'edu',    t:'Vida off-grid na Flórida: o que é legal e o que não é', desc:'Poço artesiano, energia solar, estruturas alternativas — regras por condado.', cta:'Salva se o sonho off-grid é o seu.', note:'Segmento "Off the Grid" do portfólio.'},
+      {d:18, f:'static',   p:'invest', t:'Portfólio da semana: terrenos disponíveis com preços e localização', desc:'Grid visual com lotes ativos: foto, cidade, preço, metragem. Limpo e profissional.', cta:'Qual chamou sua atenção? Fala nos comentários.', note:'Atualizar semanalmente com estoque real.'},
+      {d:19, f:'reels',    p:'venda',  t:'Ocklawaha, FL — $34.995 com acesso ao lago', desc:'Apresentadora no terreno: proximidade com lago, trilhas, potencial de construção.', cta:'Esse terreno está disponível agora — link na bio.', note:'Diferencial: acesso à natureza.'},
+      {d:20, f:'carousel', p:'edu',    t:'Quanto custa realmente construir uma casa no interior da Flórida em 2026', desc:'Estimativas reais: custo por m², mão de obra, permissões, prazo. Com e sem financiamento.', cta:'Faz sua simulação — link na bio.', note:'Conteúdo de alto valor percebido.'},
+      {d:21, f:'podcast',  p:'invest', t:'Arkansas vs Flórida: onde o dinheiro do investidor brasileiro rende mais?', desc:'Narração AI comparando valorização histórica, liquidez, perfil de comprador, custo de entrada.', cta:'Você prefere FL ou AR? Comenta!', note:'Primeiro post posicionando os dois mercados juntos.'},
+      {d:22, f:'reels',    p:'vida',   t:'Final de semana no terreno: como é um sábado em Crystal River', desc:'Reel estilo vlog: caiaque, manatis, comida local, pôr do sol. Conexão emocional com a região.', cta:'Marca alguém que precisa ver esse lugar.', note:'Alta compartilhabilidade — zero venda direta.'},
+      {d:23, f:'carousel', p:'edu',    t:'Como solicitar endereço residencial para seu terreno nos EUA', desc:'Passo a passo: formulário no condado, requisitos, prazo, quem pode ajudar.', cta:'Já tem terreno e não sabe como fazer? Chama a gente.', note:'Baseado no artigo do blog.'},
+      {d:24, f:'static',   p:'hype',   t:'"Comprei um terreno na Flórida com R$130 mil — veja o que aconteceu"', desc:'Depoimento real ou editorial com foto e citação impactante. Prova social segmentada.', cta:'Sua história pode começar hoje. Link na bio.', note:'Formato de alto impacto no feed.'},
+      {d:25, f:'reels',    p:'venda',  t:'Ocala urbana — $35k a distância a pé de tudo', desc:'Apresentadora mostrando rua pavimentada, comércios, infraestrutura urbana.', cta:'Urbano. Acessível. Disponível agora.', note:'Mostra diversidade do portfólio — não só rural.'},
+      {d:26, f:'carousel', p:'invest', t:'4 erros que fazem investidores brasileiros perderem dinheiro com terreno nos EUA', desc:'Não checar zoneamento, ignorar acesso, subestimar property tax, não usar intermediário local.', cta:'Qual erro te surpreendeu mais?', note:'Reaproveitamento do artigo do blog.'},
+      {d:27, f:'podcast',  p:'vida',   t:'Hot Springs Village: aposentadoria nos EUA pelo preço do interior do Brasil', desc:'Narração AI sobre custo de vida real em HSV, serviços, comunidade, qualidade de vida.', cta:'Você pensaria em se aposentar aqui?', note:'Público 40–60 anos — aposentadoria no exterior.'},
+      {d:28, f:'reels',    p:'hype',   t:'Dólar, eleições e imóveis: o que 2026 reserva para quem quer comprar nos EUA', desc:'Análise curta e direta — contexto macroeconômico conectado à decisão de compra.', cta:'Você esperaria ou compraria agora?', note:'Conteúdo de timing — urgência sem pressão.'},
+      {d:29, f:'carousel', p:'edu',    t:'Checklist completo para comprar terreno nos EUA sendo brasileiro', desc:'10 passos do início ao fechamento — documentação, financiamento, due diligence, contato com a Ironclad.', cta:'Manda esse carrosel para alguém que está pensando em comprar.', note:'Conteúdo de fechamento de mês com CTA suave.'},
+      {d:30, f:'static',   p:'invest', t:'30 dias de conteúdo. Uma missão: te ajudar a tomar a melhor decisão.', desc:'Post de relacionamento e posicionamento de canal — Ironclad como parceiro de informação, não só de venda.', cta:'O que você quer aprender no próximo mês? Comenta!', note:'Fecha o mês construindo comunidade.'},
+    ]
+  }
+};
+
+let currentProfile = 'usa';
+let currentFilter = 'all';
+
+const formatLabel = { reels:'Reels', carousel:'Carousel', static:'Static', podcast:'AI Podcast', repub:'Republish' };
+const formatBadge = { reels:'b-reels', carousel:'b-carousel', static:'b-static', podcast:'b-podcast', repub:'b-repub' };
+
+const weeks = [
+  {label:'Week 1 — Launch (Days 1–7)',     labelBR:'Semana 1 — Lançamento (Dias 1–7)',    days:[1,2,3,4,5,6,7]},
+  {label:'Week 2 — Authority (Days 8–14)', labelBR:'Semana 2 — Autoridade (Dias 8–14)',   days:[8,9,10,11,12,13,14]},
+  {label:'Week 3 — Engagement (Days 15–21)',labelBR:'Semana 3 — Engajamento (Dias 15–21)',days:[15,16,17,18,19,20,21]},
+  {label:'Week 4 — Conversion (Days 22–30)',labelBR:'Semana 4 — Conversão (Dias 22–30)',  days:[22,23,24,25,26,27,28,29,30]},
+];
+
+function renderFilters() {
+  const pdata = profiles[currentProfile];
+  const frow = document.getElementById('filters');
+  frow.innerHTML = '';
+  const allBtn = document.createElement('button');
+  allBtn.className = 'ftab' + (currentFilter === 'all' ? ' active' : '');
+  allBtn.textContent = currentProfile === 'usa' ? 'All' : 'Todos';
+  allBtn.onclick = () => { currentFilter = 'all'; renderFilters(); renderCal(); };
+  frow.appendChild(allBtn);
+  Object.entries(pdata.pillars).forEach(([key, val]) => {
+    const btn = document.createElement('button');
+    btn.className = 'ftab' + (currentFilter === key ? ' active' : '');
+    btn.textContent = val.label;
+    btn.onclick = () => { currentFilter = key; renderFilters(); renderCal(); };
+    frow.appendChild(btn);
+  });
+}
+
+function renderCal() {
+  const pdata = profiles[currentProfile];
+  const cal = document.getElementById('cal');
+  cal.innerHTML = '';
+  weeks.forEach(w => {
+    const filtered = pdata.posts.filter(p => w.days.includes(p.d) && (currentFilter === 'all' || p.p === currentFilter));
+    if (!filtered.length) return;
+    const wDiv = document.createElement('div');
+    const lbl = document.createElement('div');
+    lbl.className = 'week-label';
+    lbl.textContent = currentProfile === 'usa' ? w.label : w.labelBR;
+    wDiv.appendChild(lbl);
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    filtered.forEach(p => {
+      const pillarColor = pdata.pillars[p.p]?.color || '#888';
+      const pillarLabel = pdata.pillars[p.p]?.label || p.p;
+      const c = document.createElement('div');
+      c.className = 'card';
+      c.innerHTML = `
+        <div class="card-top">
+          <span class="badge ${formatBadge[p.f] || 'b-static'}">${formatLabel[p.f] || p.f}</span>
+          <div class="pillar-dot" style="background:${pillarColor}"></div>
+        </div>
+        <div class="card-day">Day ${p.d}</div>
+        <div class="card-title">${p.t}</div>
+        <div class="card-desc">${p.desc}</div>
+        <div class="card-meta">
+          <span style="width:7px;height:7px;border-radius:50%;background:${pillarColor};display:inline-block"></span>
+          ${pillarLabel}
+        </div>
+        <div class="expand">
+          <div><b>CTA:</b> ${p.cta}</div>
+          <div style="margin-top:6px"><b>${currentProfile==='usa'?'Note':'Nota'}:</b> ${p.note}</div>
+        </div>`;
+      c.addEventListener('click', () => c.querySelector('.expand').classList.toggle('open'));
+      grid.appendChild(c);
+    });
+    wDiv.appendChild(grid);
+    cal.appendChild(wDiv);
+  });
+}
+
+function switchProfile(key, btn) {
+  currentProfile = key;
+  currentFilter = 'all';
+  document.querySelectorAll('.ptab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('profile-desc').innerHTML = `<div class="profile-desc">${profiles[key].desc}</div>`;
+  renderFilters();
+  renderCal();
+}
+
+switchProfile('usa', document.querySelector('.ptab'));
+</script>
